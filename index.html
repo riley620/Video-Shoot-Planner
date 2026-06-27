@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unwritten Films · Shoot Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0a0a0a;
+    --bg-grad:#101010;
+    --panel:#141414;
+    --panel-2:#181818;
+    --line:#262626;
+    --line-hi:#383838;
+    --gold:#c9a063;
+    --gold-soft:#d8b87f;
+    --white:#f5f3ee;
+    --muted:#8a8a85;
+    --muted-2:#6a6a66;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:radial-gradient(120% 80% at 50% -10%, var(--bg-grad) 0%, var(--bg) 55%);
+    color:var(--white);
+    font-family:'Inter',system-ui,sans-serif;
+    font-weight:300;
+    line-height:1.55;
+    min-height:100vh;
+    padding:0 0 80px;
+  }
+  ::selection{background:var(--gold);color:#0a0a0a}
+
+  .wrap{max-width:760px;margin:0 auto;padding:0 22px}
+
+  /* ---- Header ---- */
+  header{
+    text-align:center;
+    padding:54px 22px 30px;
+  }
+  .logo-mark{
+    font-family:'Bebas Neue','Arial Narrow',sans-serif;
+    font-size:13px;letter-spacing:.42em;
+    color:var(--muted);text-transform:uppercase;
+    margin-bottom:18px;padding-left:.42em;
+  }
+  h1{
+    font-family:'Bebas Neue','Arial Narrow',sans-serif;
+    font-weight:400;
+    font-size:clamp(46px,9vw,76px);
+    line-height:.92;letter-spacing:.01em;
+    text-transform:uppercase;
+  }
+  h1 .accent{
+    font-family:'Cormorant Garamond',Georgia,serif;
+    font-style:italic;font-weight:600;
+    text-transform:none;color:var(--gold);
+    font-size:.86em;letter-spacing:0;
+    margin-left:.06em;
+  }
+  .tag{
+    color:var(--muted);font-size:14px;
+    margin-top:16px;letter-spacing:.02em;
+  }
+  .rule{
+    width:46px;height:1px;background:var(--gold);
+    margin:24px auto 0;opacity:.7;
+  }
+
+  /* ---- Card ---- */
+  .card{
+    background:linear-gradient(180deg,var(--panel) 0%,var(--panel-2) 100%);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:30px 28px;
+    margin-top:26px;
+  }
+  .field{margin-bottom:24px}
+  .field:last-child{margin-bottom:0}
+  label.lbl{
+    display:block;
+    font-family:'Bebas Neue',sans-serif;
+    font-size:15px;letter-spacing:.16em;
+    color:var(--white);text-transform:uppercase;
+    margin-bottom:4px;
+  }
+  .hint{color:var(--muted-2);font-size:12.5px;margin-bottom:11px}
+
+  input[type=text], textarea, select{
+    width:100%;
+    background:#0c0c0c;
+    border:1px solid var(--line-hi);
+    border-radius:3px;
+    color:var(--white);
+    font-family:'Inter',sans-serif;
+    font-size:15px;font-weight:300;
+    padding:13px 14px;
+    transition:border-color .18s, box-shadow .18s;
+  }
+  textarea{resize:vertical;min-height:78px;line-height:1.5}
+  input::placeholder, textarea::placeholder{color:var(--muted-2)}
+  input:focus, textarea:focus, select:focus{
+    outline:none;border-color:var(--gold);
+    box-shadow:0 0 0 1px rgba(201,160,99,.35);
+  }
+  select{appearance:none;cursor:pointer;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%23c9a063' stroke-width='1.6' fill='none' stroke-linecap='round'/></svg>");
+    background-repeat:no-repeat;background-position:right 15px center;
+    padding-right:38px;
+  }
+  select option{background:#141414;color:var(--white)}
+
+  /* ---- Format toggle (signature element) ---- */
+  .formats{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .fmt{
+    position:relative;cursor:pointer;
+    background:#0c0c0c;border:1px solid var(--line-hi);
+    border-radius:4px;padding:20px 16px 16px;
+    text-align:center;
+    transition:border-color .18s,background .18s;
+    overflow:hidden;
+  }
+  .fmt:hover{border-color:var(--muted)}
+  .fmt input{position:absolute;opacity:0;pointer-events:none}
+  .frame{
+    margin:0 auto 13px;
+    border:1.6px solid var(--muted);
+    border-radius:2px;
+    transition:border-color .18s,transform .18s;
+  }
+  .frame.v{width:30px;height:53px}
+  .frame.h{width:60px;height:34px}
+  .fmt .ft{
+    font-family:'Bebas Neue',sans-serif;
+    font-size:17px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--white);
+  }
+  .fmt .fs{font-size:11.5px;color:var(--muted);margin-top:3px;letter-spacing:.02em}
+  .fmt.sel{border-color:var(--gold);background:rgba(201,160,99,.06)}
+  .fmt.sel .frame{border-color:var(--gold);transform:scale(1.04)}
+  .fmt.sel .ft{color:var(--gold-soft)}
+
+  /* ---- Generate button ---- */
+  .go{
+    width:100%;margin-top:30px;
+    background:var(--gold);color:#0a0a0a;
+    font-family:'Bebas Neue',sans-serif;
+    font-size:21px;letter-spacing:.14em;text-transform:uppercase;
+    border:none;border-radius:3px;
+    padding:17px;cursor:pointer;
+    transition:background .18s,opacity .18s;
+  }
+  .go:hover:not(:disabled){background:var(--gold-soft)}
+  .go:disabled{opacity:.5;cursor:not-allowed}
+
+  /* ---- Loading ---- */
+  .loading{text-align:center;padding:50px 20px;display:none}
+  .loading.on{display:block}
+  .reel{
+    width:42px;height:42px;margin:0 auto 22px;
+    border:2px solid var(--line-hi);border-top-color:var(--gold);
+    border-radius:50%;animation:spin 1s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading p{font-family:'Bebas Neue',sans-serif;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--muted);font-size:15px}
+
+  /* ---- Output ---- */
+  .out{display:none;margin-top:30px}
+  .out.on{display:block;animation:fade .5s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .sec{margin-bottom:30px}
+  .sec-h{
+    display:flex;align-items:baseline;gap:12px;margin-bottom:14px;
+    border-bottom:1px solid var(--line);padding-bottom:9px;
+  }
+  .sec-n{
+    font-family:'Bebas Neue',sans-serif;color:var(--gold);
+    font-size:14px;letter-spacing:.1em;min-width:22px;
+  }
+  .sec-t{
+    font-family:'Bebas Neue',sans-serif;font-size:21px;
+    letter-spacing:.08em;text-transform:uppercase;
+  }
+  .concept{
+    font-family:'Cormorant Garamond',Georgia,serif;
+    font-style:italic;font-size:20px;line-height:1.45;
+    color:var(--gold-soft);font-weight:500;
+  }
+  .fmt-note{color:var(--muted);font-size:13.5px;margin-top:10px}
+
+  .hook{
+    background:#0c0c0c;border-left:2px solid var(--gold);
+    border-radius:0 3px 3px 0;
+    padding:13px 16px;margin-bottom:11px;
+  }
+  .hook .hl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted-2);margin-bottom:5px;font-family:'Bebas Neue',sans-serif}
+  .hook .hq{font-size:15.5px;line-height:1.5}
+  .hook .hq b{color:var(--gold-soft);font-weight:500}
+
+  .run-block{margin-bottom:20px}
+  .run-head{
+    font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--white);margin-bottom:9px;
+  }
+  ul.shots{list-style:none}
+  ul.shots li{
+    position:relative;padding:6px 0 6px 22px;
+    font-size:14.5px;line-height:1.5;color:#dcdad4;
+    border-bottom:1px solid #1a1a1a;
+  }
+  ul.shots li:last-child{border-bottom:none}
+  ul.shots li::before{
+    content:"";position:absolute;left:2px;top:13px;
+    width:6px;height:6px;border:1px solid var(--gold);
+    transform:rotate(45deg);
+  }
+  .pill-wrap{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{
+    background:#0c0c0c;border:1px solid var(--line-hi);
+    border-radius:30px;padding:7px 14px;font-size:13px;color:#cfcdc7;
+  }
+  .audio-txt{font-size:14.5px;line-height:1.6;color:#dcdad4}
+
+  .actions{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap}
+  .btn2{
+    flex:1;min-width:140px;
+    background:transparent;border:1px solid var(--line-hi);
+    color:var(--white);font-family:'Bebas Neue',sans-serif;
+    font-size:15px;letter-spacing:.1em;text-transform:uppercase;
+    padding:13px;border-radius:3px;cursor:pointer;
+    transition:border-color .18s,color .18s;
+  }
+  .btn2:hover{border-color:var(--gold);color:var(--gold-soft)}
+
+  .err{
+    display:none;background:#1a0e0e;border:1px solid #4a2020;
+    border-radius:3px;padding:14px 16px;margin-top:20px;
+    color:#e0a0a0;font-size:14px;
+  }
+  .err.on{display:block}
+
+  footer{text-align:center;margin-top:50px;color:var(--muted-2);
+    font-size:11.5px;letter-spacing:.1em;text-transform:uppercase}
+
+  @media(max-width:520px){
+    .card{padding:24px 18px}
+    header{padding:40px 18px 24px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">Unwritten Films</div>
+  <h1>Shoot <span class="accent">planner</span></h1>
+  <p class="tag">Answer a few questions — get a shot plan, hooks &amp; run sheet.</p>
+  <div class="rule"></div>
+</header>
+
+<div class="wrap">
+
+  <!-- ===== FORM ===== -->
+  <div class="card" id="form">
+
+    <div class="field">
+      <label class="lbl">What are you filming?</label>
+      <div class="hint">The business, person or occasion — be specific.</div>
+      <input type="text" id="subject" placeholder="e.g. A specialty coffee shop in Mackay CBD">
+    </div>
+
+    <div class="field">
+      <label class="lbl">Project type</label>
+      <select id="ptype">
+        <option value="Local business promo">Local business promo</option>
+        <option value="Brand film">Brand film</option>
+        <option value="Corporate / trade / industry">Corporate / trade / industry</option>
+        <option value="Product video">Product video</option>
+        <option value="Action sports / athlete">Action sports / athlete</option>
+        <option value="Wedding / event">Wedding / event</option>
+        <option value="Social reel series">Social reel series</option>
+        <option value="Real estate / venue">Real estate / venue</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="lbl">Format &amp; platform</label>
+      <div class="hint">This shapes the whole plan — pacing, length and framing.</div>
+      <div class="formats">
+        <label class="fmt sel" id="fmt-v">
+          <input type="radio" name="format" value="vertical" checked>
+          <div class="frame v"></div>
+          <div class="ft">Vertical</div>
+          <div class="fs">Reels · TikTok · FB · 9:16</div>
+        </label>
+        <label class="fmt" id="fmt-h">
+          <input type="radio" name="format" value="landscape">
+          <div class="frame h"></div>
+          <div class="ft">Landscape</div>
+          <div class="fs">YouTube · Web · Client · 16:9</div>
+        </label>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="lbl">Main goal</label>
+      <select id="goal">
+        <option value="Bring in new local customers / enquiries">New local customers / enquiries</option>
+        <option value="Build brand awareness &amp; identity">Brand awareness &amp; identity</option>
+        <option value="Showcase a product or launch">Showcase a product / launch</option>
+        <option value="Build trust &amp; credibility">Build trust &amp; credibility</option>
+        <option value="Recruitment / showcase the team">Recruitment / team showcase</option>
+        <option value="Event recap / highlight">Event recap / highlight</option>
+        <option value="Tell a personal story">Tell a personal story</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="lbl">Vibe</label>
+      <div class="hint">A word or two — how should it feel?</div>
+      <input type="text" id="vibe" placeholder="e.g. Warm, inviting, premium but down-to-earth">
+    </div>
+
+    <div class="field">
+      <label class="lbl">Length <span style="color:var(--muted-2);font-family:Inter;letter-spacing:0;font-size:12px;text-transform:none">(optional)</span></label>
+      <input type="text" id="length" placeholder="e.g. 30 sec reel / 90 sec brand film">
+    </div>
+
+    <div class="field">
+      <label class="lbl">Notes &amp; must-haves <span style="color:var(--muted-2);font-family:Inter;letter-spacing:0;font-size:12px;text-transform:none">(optional)</span></label>
+      <div class="hint">Locations, key moments, people, anything you don't want missed.</div>
+      <textarea id="notes" placeholder="e.g. Owner does a sit-down chat. Want hero shots of the espresso pour, morning light through the front windows, regulars at the counter."></textarea>
+    </div>
+
+    <button class="go" id="go">Generate Plan</button>
+    <div class="err" id="err"></div>
+  </div>
+
+  <!-- ===== LOADING ===== -->
+  <div class="loading" id="loading">
+    <div class="reel"></div>
+    <p id="loadtext">Developing your shot plan…</p>
+  </div>
+
+  <!-- ===== OUTPUT ===== -->
+  <div class="out" id="out"></div>
+
+  <footer>Unwritten Films · Mackay &amp; Whitsundays</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// Format toggle visual
+document.querySelectorAll('.fmt').forEach(el=>{
+  el.addEventListener('click',()=>{
+    document.querySelectorAll('.fmt').forEach(f=>f.classList.remove('sel'));
+    el.classList.add('sel');
+    el.querySelector('input').checked = true;
+  });
+});
+
+const loadMsgs = ["Developing your shot plan…","Blocking out the run sheet…","Writing your hooks…","Framing the story…"];
+
+$('go').addEventListener('click', generate);
+
+async function generate(){
+  const subject = $('subject').value.trim();
+  if(!subject){
+    showErr("Tell me what you're filming first.");
+    $('subject').focus();
+    return;
+  }
+  const format = document.querySelector('input[name=format]:checked').value;
+  const data = {
+    subject,
+    ptype: $('ptype').value,
+    format,
+    goal: $('goal').value,
+    vibe: $('vibe').value.trim() || "cinematic and authentic",
+    length: $('length').value.trim(),
+    notes: $('notes').value.trim()
+  };
+
+  // UI state
+  $('err').classList.remove('on');
+  $('form').style.display='none';
+  $('out').classList.remove('on');
+  $('out').innerHTML='';
+  $('loading').classList.add('on');
+  let mi=0; const li=setInterval(()=>{mi=(mi+1)%loadMsgs.length;$('loadtext').textContent=loadMsgs[mi];},2200);
+
+  try{
+    const plan = await callAI(data);
+    clearInterval(li);
+    render(plan, data);
+  }catch(e){
+    clearInterval(li);
+    $('loading').classList.remove('on');
+    $('form').style.display='block';
+    showErr("Couldn't generate the plan. "+(e.message||"Try again in a moment."));
+  }
+}
+
+function showErr(m){const e=$('err');e.textContent=m;e.classList.add('on');}
+
+async function callAI(d){
+  const fmtGuide = d.format==='vertical'
+    ? `FORMAT: VERTICAL 9:16 (Instagram Reels / Facebook / TikTok). Built for sound-off, fast-thumb scrolling. The first 1–2 seconds MUST stop the scroll. Total length 15–45 seconds unless told otherwise. Punchy pacing, quick cuts, strong on-screen text moments, vertical-friendly framing (subject centred, headroom for captions). Hooks should be designed to land in the first frame — visual or a bold spoken/on-screen line.`
+    : `FORMAT: LANDSCAPE 16:9 (YouTube / website hero / client deliverable). Cinematic and considered. Length 60 seconds to 3 minutes unless told otherwise. Room for a cold open, a narrative arc, breathing room, deeper b-roll and an emotive close. Hooks should work as a cinematic opener — an opening line, a striking visual cold-open, or a question that pulls the viewer in.`;
+
+  const sys = `You are a senior video director and creative producer at Unwritten Films, a cinematic videography studio in Mackay, Queensland (Australia). You plan real shoots for brand films, local business promos, weddings, action sports and corporate work. You write like a working filmmaker — concrete, shootable, Australian spelling. No fluff, no clichés like "in today's fast-paced world". Hooks are written as ACTUAL script lines / on-screen text the viewer hears or reads, not vague concepts.
+
+${fmtGuide}
+
+Return ONLY valid JSON (no markdown, no backticks, no preamble) in exactly this shape:
+{
+  "concept": "1–2 sentence creative concept / angle for this specific shoot",
+  "format_note": "1 sentence on how this format choice shapes the edit (aspect ratio, length, pacing)",
+  "hooks": [
+    {"type":"Spoken / VO","line":"the actual line"},
+    {"type":"On-screen text","line":"the actual line"},
+    {"type":"Visual cold-open","line":"describe the opening shot as a director would"},
+    {"type":"Question","line":"the actual line"}
+  ],
+  "run_sheet": [
+    {"section":"e.g. Establishing","shots":["specific shot 1","specific shot 2","specific shot 3"]},
+    {"section":"e.g. Hero / Key moments","shots":["...","..."]}
+  ],
+  "broll": ["specific b-roll shot","another","another","another","another","another"],
+  "audio": "1–3 sentences: music feel/tempo, and whether to use VO, interview, natural sound or captions",
+  "interview_questions": ["question 1","question 2","question 3"]
+}
+
+Rules:
+- Tailor everything to the exact subject. A chiro clinic = calm, trust, treatment detail, patient outcome. A coffee shop = sensory, steam, pour, hands, morning light, regulars. Make shots that actually suit THIS subject and location.
+- 4 hooks, all genuinely different and usable.
+- 3–5 run_sheet sections appropriate to the format (vertical = fewer, tighter; landscape = a fuller arc).
+- 5–7 b-roll items.
+- interview_questions: 3–4 if the goal/notes suggest a talking head or testimonial would fit; otherwise return an empty array [].`;
+
+  const user = `Plan this shoot.
+Subject: ${d.subject}
+Project type: ${d.ptype}
+Format: ${d.format}
+Main goal: ${d.goal}
+Vibe: ${d.vibe}
+${d.length?`Target length: ${d.length}`:''}
+${d.notes?`Notes / must-haves: ${d.notes}`:''}`;
+
+  const res = await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      model:"claude-sonnet-4-6",
+      max_tokens:1600,
+      messages:[{role:"user",content:user}],
+      system:sys
+    })
+  });
+  if(!res.ok) throw new Error("Service returned "+res.status+".");
+  const j = await res.json();
+  let txt = (j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+  txt = txt.replace(/^```json\s*/i,'').replace(/^```\s*/,'').replace(/```\s*$/,'').trim();
+  return JSON.parse(txt);
+}
+
+let lastPlan=null, lastData=null;
+function render(p, d){
+  lastPlan=p; lastData=d;
+  $('loading').classList.remove('on');
+  const o=$('out');
+  let n=0;
+  const num=()=>String(++n).padStart(2,'0');
+
+  let html='';
+
+  // Concept
+  html+=`<div class="sec">
+    <div class="sec-h"><span class="sec-n">${num()}</span><span class="sec-t">The Concept</span></div>
+    <p class="concept">${esc(p.concept)}</p>
+    ${p.format_note?`<p class="fmt-note">${esc(p.format_note)}</p>`:''}
+  </div>`;
+
+  // Hooks
+  if(p.hooks&&p.hooks.length){
+    html+=`<div class="sec"><div class="sec-h"><span class="sec-n">${num()}</span><span class="sec-t">Hook Ideas</span></div>`;
+    p.hooks.forEach(h=>{
+      html+=`<div class="hook"><div class="hl">${esc(h.type)}</div><div class="hq">${esc(h.line)}</div></div>`;
+    });
+    html+=`</div>`;
+  }
+
+  // Run sheet
+  if(p.run_sheet&&p.run_sheet.length){
+    html+=`<div class="sec"><div class="sec-h"><span class="sec-n">${num()}</span><span class="sec-t">Run Sheet</span></div>`;
+    p.run_sheet.forEach(s=>{
+      html+=`<div class="run-block"><div class="run-head">${esc(s.section)}</div><ul class="shots">`;
+      (s.shots||[]).forEach(sh=>html+=`<li>${esc(sh)}</li>`);
+      html+=`</ul></div>`;
+    });
+    html+=`</div>`;
+  }
+
+  // B-roll
+  if(p.broll&&p.broll.length){
+    html+=`<div class="sec"><div class="sec-h"><span class="sec-n">${num()}</span><span class="sec-t">B-Roll Checklist</span></div><div class="pill-wrap">`;
+    p.broll.forEach(b=>html+=`<span class="pill">${esc(b)}</span>`);
+    html+=`</div></div>`;
+  }
+
+  // Audio
+  if(p.audio){
+    html+=`<div class="sec"><div class="sec-h"><span class="sec-n">${num()}</span><span class="sec-t">Sound &amp; Music</span></div><p class="audio-txt">${esc(p.audio)}</p></div>`;
+  }
+
+  // Interview
+  if(p.interview_questions&&p.interview_questions.length){
+    html+=`<div class="sec"><div class="sec-h"><span class="sec-n">${num()}</span><span class="sec-t">Interview Questions</span></div><ul class="shots">`;
+    p.interview_questions.forEach(q=>html+=`<li>${esc(q)}</li>`);
+    html+=`</ul></div>`;
+  }
+
+  // Actions
+  html+=`<div class="actions">
+    <button class="btn2" id="pdf">Download PDF</button>
+    <button class="btn2" id="copy">Copy Plan</button>
+    <button class="btn2" id="again">New Shoot</button>
+  </div>`;
+
+  o.innerHTML=html;
+  o.classList.add('on');
+  o.scrollIntoView({behavior:'smooth',block:'start'});
+
+  $('pdf').addEventListener('click',buildPDF);
+  $('copy').addEventListener('click',copyPlan);
+  $('again').addEventListener('click',()=>{
+    o.classList.remove('on');o.innerHTML='';
+    $('form').style.display='block';
+    $('form').scrollIntoView({behavior:'smooth',block:'start'});
+  });
+}
+
+function copyPlan(){
+  const p=lastPlan,d=lastData;
+  let t=`UNWRITTEN FILMS — SHOOT PLAN\n${d.subject}\n${d.ptype} · ${d.format==='vertical'?'Vertical 9:16':'Landscape 16:9'} · ${d.goal}\n${'='.repeat(40)}\n\n`;
+  t+=`CONCEPT\n${p.concept}\n`;
+  if(p.format_note)t+=`(${p.format_note})\n`;
+  t+=`\nHOOKS\n`;
+  (p.hooks||[]).forEach(h=>t+=`• [${h.type}] ${h.line}\n`);
+  t+=`\nRUN SHEET\n`;
+  (p.run_sheet||[]).forEach(s=>{t+=`\n${s.section.toUpperCase()}\n`;(s.shots||[]).forEach(sh=>t+=`  - ${sh}\n`)});
+  t+=`\nB-ROLL\n`;(p.broll||[]).forEach(b=>t+=`  - ${b}\n`);
+  t+=`\nSOUND & MUSIC\n${p.audio||''}\n`;
+  if(p.interview_questions&&p.interview_questions.length){t+=`\nINTERVIEW QUESTIONS\n`;p.interview_questions.forEach(q=>t+=`  - ${q}\n`)}
+  navigator.clipboard.writeText(t).then(()=>{
+    const b=$('copy');b.textContent='Copied ✓';setTimeout(()=>b.textContent='Copy Plan',1800);
+  });
+}
+
+function esc(s){return String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+function buildPDF(){
+  const p=lastPlan, d=lastData;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'pt', format:'a4'});
+
+  const PW=595.28, PH=841.89, M=50;
+  const CW=PW-M*2;            // content width
+  const GOLD=[201,160,99];
+  const INK=[34,34,34];       // near-black, softer than pure black
+  const SOFT=[110,110,105];
+  const LINE=[214,210,200];
+  let y=M;
+
+  const footer=()=>{
+    doc.setDrawColor(...GOLD); doc.setLineWidth(0.6);
+    doc.line(M, PH-40, M+26, PH-40);
+    doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
+    doc.setTextColor(...SOFT); doc.setCharSpace(1.2);
+    doc.text('UNWRITTEN FILMS · MACKAY & WHITSUNDAYS', M, PH-28);
+    doc.setCharSpace(0);
+    doc.text(String(doc.internal.getNumberOfPages()), PW-M, PH-28, {align:'right'});
+  };
+  const need=(h)=>{ if(y+h > PH-58){ footer(); doc.addPage(); y=M; } };
+
+  // ---- Header band ----
+  doc.setFont('helvetica','normal'); doc.setFontSize(9);
+  doc.setTextColor(...SOFT); doc.setCharSpace(3);
+  doc.text('UNWRITTEN FILMS', M, y); doc.setCharSpace(0);
+  y+=26;
+  doc.setFont('helvetica','bold'); doc.setFontSize(30);
+  doc.setTextColor(...INK); doc.setCharSpace(1.5);
+  doc.text('SHOOT PLAN', M, y); doc.setCharSpace(0);
+  y+=22;
+  doc.setFont('helvetica','normal'); doc.setFontSize(12.5);
+  doc.setTextColor(...INK);
+  doc.splitTextToSize(d.subject, CW).forEach(l=>{doc.text(l,M,y); y+=17;});
+  y+=2;
+  doc.setFontSize(8.5); doc.setTextColor(...SOFT); doc.setCharSpace(.6);
+  const meta=`${d.ptype.toUpperCase()}   ·   ${d.format==='vertical'?'VERTICAL 9:16':'LANDSCAPE 16:9'}   ·   ${d.goal.replace(/&amp;/g,'&').toUpperCase()}`;
+  doc.splitTextToSize(meta, CW).forEach(l=>{doc.text(l,M,y); y+=12;});
+  doc.setCharSpace(0);
+  y+=8;
+  doc.setDrawColor(...GOLD); doc.setLineWidth(1.4); doc.line(M,y,PW-M,y);
+  y+=26;
+
+  // ---- section header helper ----
+  let secN=0;
+  const sec=(title)=>{
+    secN++; need(40);
+    doc.setFont('helvetica','bold'); doc.setFontSize(10);
+    doc.setTextColor(...GOLD); doc.setCharSpace(.5);
+    doc.text(String(secN).padStart(2,'0'), M, y);
+    doc.setTextColor(...INK); doc.setFontSize(13); doc.setCharSpace(1);
+    doc.text(title.toUpperCase(), M+24, y);
+    doc.setCharSpace(0);
+    y+=8; doc.setDrawColor(...LINE); doc.setLineWidth(0.5);
+    doc.line(M,y,PW-M,y); y+=16;
+  };
+  const para=(text,opts={})=>{
+    const size=opts.size||10.5, ital=opts.italic?'italic':'normal';
+    const col=opts.color||INK, lh=opts.lh||14.5;
+    doc.setFont('helvetica',ital); doc.setFontSize(size); doc.setTextColor(...col);
+    doc.splitTextToSize(text, CW).forEach(l=>{ need(lh); doc.text(l,M,y); y+=lh; });
+  };
+  const bullet=(text,indent=0)=>{
+    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(...INK);
+    const x=M+10+indent, w=CW-10-indent;
+    const lines=doc.splitTextToSize(text, w);
+    need(lines.length*13.5);
+    doc.setFillColor(...GOLD);
+    doc.rect(M+indent, y-3.2, 3, 3, 'F');           // gold square marker
+    lines.forEach((l,i)=>{ doc.text(l, x, y); y+=13.5; });
+    y+=1;
+  };
+
+  // ---- Concept ----
+  sec('The Concept');
+  para(p.concept, {italic:true, size:12, color:[90,72,40], lh:16});
+  if(p.format_note){ y+=3; para(p.format_note, {size:9, color:SOFT, lh:13}); }
+  y+=14;
+
+  // ---- Hooks ----
+  if(p.hooks&&p.hooks.length){
+    sec('Hook Ideas');
+    p.hooks.forEach(h=>{
+      need(30);
+      doc.setFont('helvetica','bold'); doc.setFontSize(7.5);
+      doc.setTextColor(...GOLD); doc.setCharSpace(1);
+      doc.text(String(h.type).toUpperCase(), M, y); doc.setCharSpace(0);
+      y+=12.5;
+      doc.setFont('helvetica','normal'); doc.setFontSize(10.5); doc.setTextColor(...INK);
+      doc.splitTextToSize(h.line, CW).forEach(l=>{ need(14); doc.text(l,M,y); y+=14; });
+      y+=9;
+    });
+    y+=4;
+  }
+
+  // ---- Run sheet ----
+  if(p.run_sheet&&p.run_sheet.length){
+    sec('Run Sheet');
+    p.run_sheet.forEach(s=>{
+      need(24);
+      doc.setFont('helvetica','bold'); doc.setFontSize(10.5);
+      doc.setTextColor(...INK); doc.setCharSpace(.8);
+      doc.text(String(s.section).toUpperCase(), M, y); doc.setCharSpace(0);
+      y+=15;
+      (s.shots||[]).forEach(sh=>bullet(sh,8));
+      y+=8;
+    });
+    y+=2;
+  }
+
+  // ---- B-roll ----
+  if(p.broll&&p.broll.length){
+    sec('B-Roll Checklist');
+    p.broll.forEach(b=>bullet(b));
+    y+=12;
+  }
+
+  // ---- Audio ----
+  if(p.audio){ sec('Sound & Music'); para(p.audio,{lh:14.5}); y+=12; }
+
+  // ---- Interview ----
+  if(p.interview_questions&&p.interview_questions.length){
+    sec('Interview Questions');
+    p.interview_questions.forEach(q=>bullet(q));
+  }
+
+  footer();
+
+  const slug=(d.subject||'shoot').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+  doc.save(`Unwritten-Shoot-Plan-${slug}.pdf`);
+}
+</script>
+</body>
+</html>
